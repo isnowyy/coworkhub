@@ -89,3 +89,7 @@ INSERT INTO booking_items (id, quantity, applied_unit_price, booking_id, service
 INSERT INTO booking_items (id, quantity, applied_unit_price, booking_id, service_id) VALUES (5, 1, 40000.00, 9, 4);
 INSERT INTO booking_items (id, quantity, applied_unit_price, booking_id, service_id) VALUES (6, 6, 12000.00, 13, 2);
 INSERT INTO booking_items (id, quantity, applied_unit_price, booking_id, service_id) VALUES (7, 6, 5000.00, 13, 1);
+
+-- Calificaciones de salas (solo reservas COMPLETED, una por reserva). Reserva 3 = Sala Chicamocha, reserva 4 = Sala Santurbán.
+INSERT INTO reviews (id, score, comment, created_at, booking_id) VALUES (1, 5, 'Sala amplia y el proyector funciona muy bien', TIMESTAMP(CURDATE() - INTERVAL 10 DAY, '18:00:00'), 3);
+INSERT INTO reviews (id, score, comment, created_at, booking_id) VALUES (2, 4, 'Cómoda, aunque el aire acondicionado hace ruido', TIMESTAMP(CURDATE() - INTERVAL 12 DAY, '12:00:00'), 4);

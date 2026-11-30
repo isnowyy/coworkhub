@@ -403,6 +403,64 @@ Con `spring.jpa.show-sql=true` (activado), cada listado emite **una sola** consu
 `join`, en vez de una por fila. Medido: `GET /api/reservas?estado=PENDING` (10 filas),
 `GET /api/salas` (7 filas) y `GET /api/miembros` (7 filas) hacen 1 consulta cada uno.
 
+## Calificación de salas
+
+Los miembros califican sus reservas terminadas, y cualquier usuario autenticado consulta las
+calificaciones y el promedio de cada sala.
+
+### Modelo
+
+| Entidad · tabla | Atributos | Relación |
+|---|---|---|
+| `Review` · `reviews` | `score` (1 a 5), `comment` (hasta 500), `createdAt` (lo asigna el `Clock`) | 1 → 1 `Booking` (`booking_id` único) |
+
+La sala y el miembro son los de la reserva: no se repiten en `Review`. `import.sql` y
+`migracion.sql` traen 2 calificaciones de ejemplo (reservas 3 y 4).
+
+### Reglas
+
+| Código | Regla | Dónde |
+|---|---|---|
+| `EX-01` | Solo se califica una reserva `COMPLETED` | `ServicioCalificacionesImpl.calificar` |
+| `EX-02` | Una sola calificación por reserva; la base lo impide con la restricción única de `booking_id` | `existsByBookingId` + `saveAndFlush` (si dos llegan a la vez, la restricción responde también `EX-02`) |
+
+### Endpoints
+
+| Método | Ruta | Acceso | Respuesta |
+|---|---|---|---|
+| `POST` | `/api/reservas/{id}/calificacion` | `MEMBER`, solo si la reserva es suya | `201` con `{id, reservaId, puntaje, comentario, fecha}` |
+| `GET` | `/api/salas/{id}/calificaciones` | Autenticado | Lista (la más reciente primero, sin datos del miembro) |
+| `GET` | `/api/salas/{id}/calificaciones/resumen` | Autenticado | `{salaId, total, promedio}` (promedio con un decimal; sin calificaciones, 0 y 0) |
+
+Cuerpo del `POST`: `{"puntaje": 4, "comentario": "Buena sala, el proyector tarda en encender"}`.
+
+Clases: `negocio/model/Review`, `persistence/repository/ReviewRepository`,
+`negocio/service/ServicioCalificaciones` + `ServicioCalificacionesImpl`,
+`presentacion/dto/SolicitudCalificacion`, `RespuestaCalificacion`, `RespuestaResumenCalificaciones`,
+`presentacion/controlador/ControladorCalificaciones`.
+
+### Escenarios
+
+[`pruebas/calificaciones.py`](pruebas/calificaciones.py) ejecuta los 8 escenarios (y 6 comprobaciones extra) con la
+API recién arrancada; no necesita el reloj fijo. La colección de Postman es
+[`docs/calificaciones.postman_collection.json`](docs/calificaciones.postman_collection.json) (se regenera con
+`python3 pruebas/calificaciones.py --exportar docs/calificaciones.postman_collection.json`).
+
+```bash
+python3 pruebas/calificaciones.py
+```
+
+| # | Escenario | Resultado |
+|---|---|---|
+| 1 | Ana califica su reserva 1 (`COMPLETED`) | `201` |
+| 2 | La califica otra vez | `409` `EX-02` |
+| 3 | Califica su reserva 8 (`CONFIRMED`) | `409` `EX-01` |
+| 4 | Puntaje 6, o comentario en blanco | `400` |
+| 5 | Ana califica la reserva 2 (de luis) | `403` |
+| 6 | `POST` sin token | `401` |
+| 7 | Resumen de la sala 1 | `200`, total 1 y promedio 4.0 |
+| 8 | Calificaciones de la sala 999 | `404` |
+
 ## 13. Estructura
 
 ```text

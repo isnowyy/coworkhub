@@ -7,6 +7,7 @@ import {
     abrirModal, avisar, avisarError, confirmar, dinero, esc, etiqueta, fecha, fechaLocal, horario,
     leerFormulario, mientrasEnvia, NOMBRES, opciones, opcionesDeHora,
 } from "../ui.js";
+import { bloqueCalificacion, calificacionDeReserva } from "./calificaciones.js";
 
 const esPersonal = (sesion) => sesion.rol === "ADMIN" || sesion.rol === "RECEPTIONIST";
 
@@ -120,8 +121,10 @@ function engancharTabla(contenedor, sesion, recargar) {
 async function abrirDetalle(id, sesion, recargar) {
     let reserva;
     let servicios;
+    let calificacion;
     try {
         [reserva, servicios] = await Promise.all([api.obtener(`/api/reservas/${id}`), api.obtener("/api/servicios-adicionales")]);
+        calificacion = await calificacionDeReserva(reserva);
     } catch (err) {
         return avisarError(err);
     }
@@ -163,6 +166,8 @@ async function abrirDetalle(id, sesion, recargar) {
             <p class="secundario">Los servicios solo se cambian mientras la reserva está pendiente (RN-10). El precio queda fijo al agregarlo (RN-07).</p>` : ""}
         </div>
 
+        ${bloqueCalificacion(reserva, sesion, calificacion)}
+
         <div class="bloque">
             <div class="acciones-formulario">
                 ${activa ? '<button class="boton boton--peligro" data-accion="cancelar">Cancelar reserva</button>' : ""}
@@ -177,6 +182,17 @@ async function abrirDetalle(id, sesion, recargar) {
         await recargar?.().catch(avisarError);
         abrirDetalle(id, sesion, recargar);
     };
+
+    cuerpo.querySelector("#form-calificacion")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        mientrasEnvia(form, async () => {
+            try {
+                await api.crear(`/api/reservas/${id}/calificacion`, leerFormulario(form));
+                await tras("¡Gracias! Tu calificación quedó registrada.");
+            } catch (err) { avisarError(err); }
+        });
+    });
 
     cuerpo.querySelector("#form-servicio")?.addEventListener("submit", (e) => {
         e.preventDefault();

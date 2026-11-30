@@ -1,0 +1,643 @@
+{
+  "info": {
+    "name": "CoWorkHub · Calificación de salas",
+    "description": "Los 8 escenarios de la calificación de salas (más algunas comprobaciones extra). Arranca la API recién iniciada y ejecuta la colección completa, en orden (Run collection).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "0 · Login admin",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"admin\",\n  \"contrasena\": \"admin123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set(\"tokenAdmin\", json[\"token\"]);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0 · Login ana (MEMBER)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"ana\",\n  \"contrasena\": \"ana123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set(\"tokenAna\", json[\"token\"]);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 · Ana califica su reserva 1 (COMPLETED) → 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAna}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/reservas/1/calificacion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "reservas",
+            "1",
+            "calificacion"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"puntaje\": 4,\n  \"comentario\": \"Buena sala, el proyector tarda en encender\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test('reservaId = 1', () => pm.expect(json[\"reservaId\"]).to.eql(1));",
+              "pm.test('puntaje = 4', () => pm.expect(json[\"puntaje\"]).to.eql(4));",
+              "pm.test('comentario = \"Buena sala, el proyector tarda en encender\"', () => pm.expect(json[\"comentario\"]).to.eql(\"Buena sala, el proyector tarda en encender\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · Califica otra vez la misma reserva → 409 EX-02",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAna}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/reservas/1/calificacion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "reservas",
+            "1",
+            "calificacion"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"puntaje\": 5,\n  \"comentario\": \"Otra vez\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+              "const json = pm.response.json();",
+              "pm.test('codigo EX-02', () => pm.expect(json.codigo).to.eql(\"EX-02\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 · Califica su reserva 8 (CONFIRMED) → 409 EX-01",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAna}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/reservas/8/calificacion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "reservas",
+            "8",
+            "calificacion"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"puntaje\": 5,\n  \"comentario\": \"Todavía no la uso\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+              "const json = pm.response.json();",
+              "pm.test('codigo EX-01', () => pm.expect(json.codigo).to.eql(\"EX-01\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4a · Puntaje 6 → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAna}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/reservas/1/calificacion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "reservas",
+            "1",
+            "calificacion"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"puntaje\": 6,\n  \"comentario\": \"Excelente\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test('codigo VALIDACION', () => pm.expect(json.codigo).to.eql(\"VALIDACION\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4b · Comentario en blanco → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAna}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/reservas/1/calificacion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "reservas",
+            "1",
+            "calificacion"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"puntaje\": 3,\n  \"comentario\": \"   \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test('codigo VALIDACION', () => pm.expect(json.codigo).to.eql(\"VALIDACION\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 · Ana califica la reserva 2 (de luis) → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAna}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/reservas/2/calificacion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "reservas",
+            "2",
+            "calificacion"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"puntaje\": 1,\n  \"comentario\": \"No es mía\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+              "const json = pm.response.json();",
+              "pm.test('codigo ACCESO_DENEGADO', () => pm.expect(json.codigo).to.eql(\"ACCESO_DENEGADO\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 · POST sin token → 401",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/reservas/1/calificacion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "reservas",
+            "1",
+            "calificacion"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"puntaje\": 4,\n  \"comentario\": \"Sin sesión\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7 · Resumen de la sala 1 → total 1, promedio 4.0",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAna}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/salas/1/calificaciones/resumen",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "salas",
+            "1",
+            "calificaciones",
+            "resumen"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('salaId = 1', () => pm.expect(json[\"salaId\"]).to.eql(1));",
+              "pm.test('total = 1', () => pm.expect(json[\"total\"]).to.eql(1));",
+              "pm.test('promedio = 4.0', () => pm.expect(json[\"promedio\"]).to.eql(4.0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7b · Calificaciones de la sala 1 (sin datos del miembro)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/salas/1/calificaciones",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "salas",
+            "1",
+            "calificaciones"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('0.reservaId = 1', () => pm.expect(json[0][\"reservaId\"]).to.eql(1));",
+              "pm.test('0.puntaje = 4', () => pm.expect(json[0][\"puntaje\"]).to.eql(4));",
+              "pm.test('1 elementos', () => pm.expect(json).to.have.lengthOf(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7c · Resumen de la sala 2 (dato de import.sql) → total 1, promedio 5.0",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/salas/2/calificaciones/resumen",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "salas",
+            "2",
+            "calificaciones",
+            "resumen"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('total = 1', () => pm.expect(json[\"total\"]).to.eql(1));",
+              "pm.test('promedio = 5.0', () => pm.expect(json[\"promedio\"]).to.eql(5.0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7d · Resumen de una sala sin calificaciones → 0 y 0",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/salas/6/calificaciones/resumen",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "salas",
+            "6",
+            "calificaciones",
+            "resumen"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('total = 0', () => pm.expect(json[\"total\"]).to.eql(0));",
+              "pm.test('promedio = 0', () => pm.expect(json[\"promedio\"]).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8 · Calificaciones de una sala que no existe → 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/salas/999/calificaciones",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "salas",
+            "999",
+            "calificaciones"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "const json = pm.response.json();",
+              "pm.test('codigo NO_ENCONTRADO', () => pm.expect(json.codigo).to.eql(\"NO_ENCONTRADO\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

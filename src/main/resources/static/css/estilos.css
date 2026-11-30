@@ -307,3 +307,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--acento); ou
     .datos { grid-template-columns: 1fr; gap: .1rem; }
     .datos dd { margin-bottom: .5rem; }
 }
+
+/* ---------------------------------------------------------------- Calificaciones */
+
+.estrellas { color: #d97706; letter-spacing: .05em; white-space: nowrap; }
+.calificacion { border: 1px solid var(--borde); border-radius: 8px; padding: .7rem .9rem; background: var(--superficie-2); display: grid; gap: .3rem; }
+.calificacion + .calificacion { margin-top: .6rem; }
+textarea { resize: vertical; min-height: 4.5rem; }

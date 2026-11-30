@@ -6,6 +6,7 @@ import {
     abrirModal, avisar, avisarError, cerrarModal, confirmar, dinero, esc, horaCorta, leerFormulario, mientrasEnvia,
     NOMBRES, opciones,
 } from "../ui.js";
+import { promedioCorto, verCalificacionesSala } from "./calificaciones.js";
 
 /**
  * Cada catálogo describe su ruta, sus columnas y su formulario. `campos` arma el formulario de
@@ -28,10 +29,13 @@ const CATALOGOS = [
     },
     {
         id: "salas", nombre: "Salas", singular: "sala", nuevo: "Nueva sala", ruta: "/api/salas", necesita: ["sedes", "equipamientos"],
-        columnas: ["Nombre", "Sede", "Tipo", "Capacidad", "Tarifa/hora", "Equipamiento", "Estado"],
+        columnas: ["Nombre", "Sede", "Tipo", "Capacidad", "Tarifa/hora", "Equipamiento", "Estado", "Calificación"],
         fila: (s) => [esc(s.nombre), esc(s.sedeNombre), esc(NOMBRES[s.tipo]), s.capacidad, dinero(s.tarifaHora),
             `<span class="secundario">${s.equipamiento.map((e) => esc(e.nombre)).join(", ") || "—"}</span>`,
-            s.activa ? '<span class="etiqueta etiqueta--ACTIVE">Activa</span>' : '<span class="etiqueta etiqueta--CANCELLED">Inactiva</span>'],
+            s.activa ? '<span class="etiqueta etiqueta--ACTIVE">Activa</span>' : '<span class="etiqueta etiqueta--CANCELLED">Inactiva</span>',
+            `<span style="white-space:nowrap">${promedioCorto(s.calificaciones)}</span>`],
+        /** Las salas también muestran su promedio de calificaciones y un botón para verlas. */
+        conCalificaciones: true,
         campos: (s, aux) => `
             ${texto("nombre", "Nombre", s?.nombre, 80)}
             <div class="formulario formulario--fila">
@@ -107,19 +111,32 @@ export async function vistaCatalogos(contenido, sesion, parametros) {
             ...(actual.necesita ?? []).map((id) => api.obtener(CATALOGOS.find((c) => c.id === id).ruta)),
         ]);
         (actual.necesita ?? []).forEach((id, i) => { aux[id] = extra[i]; });
+        if (actual.conCalificaciones) {
+            const resumenes = await Promise.all(datos.map((s) => api.obtener(`/api/salas/${s.id}/calificaciones/resumen`)));
+            datos.forEach((s, i) => { s.calificaciones = resumenes[i]; });
+        }
         registros = datos;
+        const conAcciones = esAdmin || actual.conCalificaciones;
         lista.innerHTML = registros.length === 0 ? '<p class="vacio">Todavía no hay registros.</p>' : `
             <div class="tabla-contenedor"><table class="tabla">
-                <thead><tr><th>#</th>${actual.columnas.map((c) => `<th>${c}</th>`).join("")}${esAdmin ? "<th></th>" : ""}</tr></thead>
+                <thead><tr><th>#</th>${actual.columnas.map((c) => `<th>${c}</th>`).join("")}${conAcciones ? "<th></th>" : ""}</tr></thead>
                 <tbody>${registros.map((r) => `
                     <tr><td>${r.id}</td>${actual.fila(r).map((celda) => `<td>${celda}</td>`).join("")}
-                        ${esAdmin ? `<td class="acciones">
-                            <button class="boton boton--chico" data-editar="${r.id}">Editar</button>
-                            <button class="boton boton--chico boton--peligro" data-eliminar="${r.id}">Eliminar</button></td>` : ""}
+                        ${conAcciones ? `<td class="acciones">
+                            ${actual.conCalificaciones ? `<button class="boton boton--chico" data-calificaciones="${r.id}">Calificaciones</button>` : ""}
+                            ${esAdmin ? `<button class="boton boton--chico" data-editar="${r.id}">Editar</button>
+                            <button class="boton boton--chico boton--peligro" data-eliminar="${r.id}">Eliminar</button>` : ""}</td>` : ""}
                     </tr>`).join("")}
                 </tbody>
             </table></div>`;
     };
+
+    if (actual.conCalificaciones) {
+        lista.addEventListener("click", (e) => {
+            const boton = e.target.closest("[data-calificaciones]");
+            if (boton) verCalificacionesSala(registros.find((r) => r.id === Number(boton.dataset.calificaciones)));
+        });
+    }
 
     if (esAdmin) {
         contenido.querySelector("#nuevo").onclick = () => formulario(actual, null, aux, cargar);
